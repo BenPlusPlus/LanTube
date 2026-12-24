@@ -13,8 +13,10 @@ export interface WatchSession {
   personId: string
   videoId: string
   startedAt: number
-  /** Last time this session heard from the player. */
+  /** Last time the video was seen playing. A paused player still reports, and that doesn't count. */
   endedAt: number
+  /** Last time this session heard from the player, playing or not. Not saved. */
+  heardAt: number
   /** Last reported playback position, seconds. */
   lastT: number
   /** Seconds of the video actually played (seeks don't count). */
@@ -50,6 +52,8 @@ const SESSION_GAP = 30 * MINUTE
 const SITTING_GAP = 45 * MINUTE
 /** Below this, a session is a skim, not a watch. */
 const MIN_WATCHED_SEC = 5
+/** A paused player's position can drift by less than this between reports. */
+const MIN_PLAYED_SEC = 1
 const MAX_SITTINGS = 50
 /** The player's fastest speed. Faster forward motion is a seek. */
 const MAX_PLAYBACK_RATE = 2
@@ -70,7 +74,7 @@ function latestSession(personId: string, videoId: string, now: number): WatchSes
   for (let i = sessions.length - 1; i >= 0; i--) {
     let session = sessions[i]
     if (session.personId === personId && session.videoId === videoId) {
-      return now - session.endedAt <= SESSION_GAP ? session : undefined
+      return now - session.heardAt <= SESSION_GAP ? session : undefined
     }
   }
   return undefined
@@ -83,6 +87,7 @@ function openSession(personId: string, video: Video, now: number): WatchSession 
     videoId: video.id,
     startedAt: now,
     endedAt: now,
+    heardAt: now,
     lastT: progressOf(video, personId) ?? 0,
     watchedSec: 0,
   }
@@ -147,11 +152,14 @@ export async function recordWatchProgress(
     let created = !session
     if (!session) session = openSession(personId, video, now)
     let delta = positionSec - session.lastT
-    let wall = (now - session.endedAt) / 1000
+    let wall = (now - session.heardAt) / 1000
     // Forward motion no faster than the player's top speed is watching; anything else is a seek.
-    let watchedSec = session.watchedSec
-    if (delta > 0 && delta <= wall * MAX_PLAYBACK_RATE + 5) watchedSec += delta
-    let next: WatchSession = { ...session, lastT: positionSec, endedAt: now, watchedSec }
+    let { watchedSec, endedAt } = session
+    if (delta > 0 && delta <= wall * MAX_PLAYBACK_RATE + 5) {
+      watchedSec += delta
+      if (delta >= MIN_PLAYED_SEC) endedAt = now
+    }
+    let next: WatchSession = { ...session, lastT: positionSec, endedAt, heardAt: now, watchedSec }
     let duration = fileDurationSec !== undefined ? Math.round(fileDurationSec) : video.durationSec
     let clamped = Math.min(Math.max(positionSec, 0), duration)
     await persistWatch(next, { positionSec: clamped < 5 ? undefined : Math.round(clamped) })
@@ -159,6 +167,7 @@ export async function recordWatchProgress(
     else {
       session.lastT = next.lastT
       session.endedAt = next.endedAt
+      session.heardAt = next.heardAt
       session.watchedSec = next.watchedSec
     }
     recordProgress(video, personId, positionSec, fileDurationSec)
@@ -279,8 +288,10 @@ const monthDayYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nu
 export function sittingLabel(at: number, now = Date.now()): string {
   let hour = new Date(at).getHours()
   let part = partOfDay(hour)
-  // Small hours belong to the night before.
-  let day = hour < 5 ? at - DAY : at
+  // Small hours belong to the night before. Step by calendar day: a DST change makes a day 23 or 25 hours.
+  let date = new Date(at)
+  if (hour < 5) date.setDate(date.getDate() - 1)
+  let day = date.getTime()
   let daysAgo = Math.round((startOfDay(now) - startOfDay(day)) / DAY)
 
   if (daysAgo <= 0) return part === 'night' ? 'Tonight' : `This ${part}`
@@ -336,6 +347,7 @@ function seedSitting(personId: string, startedAt: number, watches: SeedWatch[]) 
       videoId,
       startedAt: at,
       endedAt: at + watchedSec * 1000,
+      heardAt: at + watchedSec * 1000,
       lastT: watchedSec,
       watchedSec,
     })
@@ -400,12 +412,14 @@ export async function loadCatalogueHistory() {
     if (!videoId || !getVideo(videoId)) continue
     let startedAt = row.started_at instanceof Date ? row.started_at.getTime() : Date.parse(String(row.started_at))
     let endedAt = row.ended_at instanceof Date ? row.ended_at.getTime() : Date.parse(String(row.ended_at))
+    let ended = Number.isFinite(endedAt) ? endedAt : Date.now()
     sessions.push({
       id: row.id,
       personId: row.person_id,
       videoId,
       startedAt: Number.isFinite(startedAt) ? startedAt : Date.now(),
-      endedAt: Number.isFinite(endedAt) ? endedAt : Date.now(),
+      endedAt: ended,
+      heardAt: ended,
       lastT: row.last_t,
       watchedSec: row.watched_sec,
     })

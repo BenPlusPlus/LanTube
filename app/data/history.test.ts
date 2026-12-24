@@ -91,6 +91,41 @@ describe('watch history', () => {
     assert.deepEqual(earlier.rows.map((row) => row.video.id), ['no-training-wheels'])
   })
 
+  it('ends a sitting when playback stopped, not when the paused tab closed', async () => {
+    let video = getVideo('treehouse-3')!
+    let start = Date.now() + 60 * MIN
+    await recordWatchStart('priya', video, start)
+    await recordWatchProgress('priya', video, 60, undefined, start + MIN)
+    await recordWatchProgress('priya', video, 60, undefined, start + 26 * MIN)
+
+    let [paused] = sittingsFor('priya', '', start + 27 * MIN)
+    assert.equal(paused.startedAt, start)
+    assert.equal(paused.endedAt, start + MIN)
+
+    // Skipping ahead right after that report is still a seek, however long the pause was.
+    await recordWatchProgress('priya', video, 360, undefined, start + 26 * MIN + 10_000)
+    let [skipped] = sittingsFor('priya', '', start + 27 * MIN)
+    assert.equal(skipped.watchedSec, 60)
+    assert.equal(skipped.endedAt, start + MIN)
+
+    await recordWatchProgress('priya', video, 375, undefined, start + 26 * MIN + 25_000)
+    let [resumed] = sittingsFor('priya', '', start + 27 * MIN)
+    assert.equal(resumed.watchedSec, 75)
+    assert.equal(resumed.endedAt, start + 26 * MIN + 25_000)
+  })
+
+  it('gives small hours to the night before when that day was short', () => {
+    let zone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    process.env.TZ = 'America/Denver'
+    try {
+      // Clocks sprang forward on Sunday, March 8, 2026.
+      let now = new Date(2026, 2, 9, 15).getTime()
+      assert.equal(sittingLabel(new Date(2026, 2, 9, 0, 30).getTime(), now), 'Last night')
+    } finally {
+      process.env.TZ = zone
+    }
+  })
+
   it('labels sittings the way people talk about them', () => {
     let now = at(0, 15)
     assert.equal(sittingLabel(at(0, 9), now), 'This morning')
