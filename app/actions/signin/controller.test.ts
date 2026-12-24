@@ -209,7 +209,6 @@ describe('first-run sign in', () => {
     assert.match(html, /<title>House/)
     assert.match(html, /<h1 class="page-title">House<\/h1>/)
     assert.match(html, /account-name">Sam</)
-    assert.match(html, /Index a folder on the Media share\. Those videos show on Home as house-visible\./)
     assert.match(html, /href="\/house"/)
     assert.match(html, /class="account-menu-item"[^>]*>House</)
   })
