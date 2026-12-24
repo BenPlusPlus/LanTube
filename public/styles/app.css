@@ -718,6 +718,40 @@ legend {
   }
 }
 
+/* Latest posts: a full-width row held between the video rows, whatever the column count. Videos flow around it. */
+.shelf-posts {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.shelf-posts.is-between {
+  grid-row: 5;
+}
+
+@container content (min-width: 540px) {
+  .shelf-posts.is-between {
+    grid-row: 3;
+  }
+}
+
+@container content (min-width: 880px) {
+  .shelf-posts.is-between {
+    grid-row: 2;
+  }
+}
+
+.shelf-posts-title {
+  margin-bottom: 12px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.375;
+}
+
+.shelf-posts li {
+  display: grid;
+  min-width: 0;
+}
+
 .feed-more {
   grid-column: 1 / -1;
   justify-self: center;
@@ -978,6 +1012,87 @@ legend {
   color: var(--text-2);
   font-size: var(--fs-xs);
   font-weight: 500;
+}
+
+/* ---------- Post cards (Home) ---------- */
+
+.pocard {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: background-color 150ms var(--ease);
+}
+
+.pocard:hover {
+  background: var(--raised);
+}
+
+/* Inset: the row scrolls sideways, so an outer ring would be cut off. */
+.pocard:has(a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.pocard-head {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.pocard-channel {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The link covers the whole card, as on a video card. */
+.pocard-channel a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pocard-channel a:focus-visible {
+  outline: none;
+}
+
+.pocard-when,
+.pocard-facts {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pocard-when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pocard-body {
+  display: -webkit-box;
+  overflow: hidden;
+  align-self: start;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.pocard-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 /* ---------- Channel cards ---------- */

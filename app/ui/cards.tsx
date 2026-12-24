@@ -20,6 +20,7 @@ import {
   progressPercent,
 } from '../data/library.ts'
 import { thumbSources } from '../data/posters.ts'
+import { formatPosted, postSettings, type Post } from '../data/posts.ts'
 import { routes } from '../routes.ts'
 import { AssignMenu as AssignMenuControl } from './public/assign-menu.tsx'
 import { Icon } from './public/icons.tsx'
@@ -174,6 +175,53 @@ export function VideoCard(handle: Handle<{ video: Video; viewerId?: string; show
             </p>
           </div>
         </div>
+      </article>
+    )
+  }
+}
+
+/** A Post in brief, for Home: opens the channel's Posts tab at that Post. */
+export function PostCard(handle: Handle<{ post: Post }>) {
+  return () => {
+    let { post } = handle.props
+    let channel = getChannel(post.channelId)
+    if (!channel) return null
+    let author = channel.kind === 'custom' ? (posterChannel(post.authorId)?.name ?? 'Someone who left') : undefined
+    let pictures = post.pictures.length
+    return (
+      <article class="pocard">
+        <header class="pocard-head">
+          <Avatar channel={channel} />
+          <div class="pocard-by">
+            <h4 class="pocard-channel">
+              <a href={`${routes.channelPosts.index.href({ channelId: channel.id })}#post-${post.id}`}>
+                {channel.name}
+                <span class="visually-hidden">, post</span>
+              </a>
+            </h4>
+            <p class="pocard-when">
+              {author ? `${author} · ` : null}
+              <time datetime={new Date(post.createdAt).toISOString()}>{formatPosted(post)}</time>
+            </p>
+          </div>
+        </header>
+        <p class="pocard-body">{post.body}</p>
+        {pictures > 0 || postSettings(channel.id).private ? (
+          <p class="pocard-facts">
+            {pictures > 0 ? (
+              <span class="pvis">
+                <Icon name="image" size={14} />
+                {pictures} picture{pictures === 1 ? '' : 's'}
+              </span>
+            ) : null}
+            {postSettings(channel.id).private ? (
+              <span class="pvis">
+                <Icon name="lock" size={14} />
+                Private
+              </span>
+            ) : null}
+          </p>
+        ) : null}
       </article>
     )
   }

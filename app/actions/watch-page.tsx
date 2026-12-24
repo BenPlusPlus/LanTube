@@ -100,7 +100,7 @@ function RelatedCard(handle: Handle<{ video: Video; viewerId?: string; returnTo?
     let progress = progressPercent(video, viewerId)
 
     return (
-      <article class="rcard">
+      <article class="rcard" data-rmx-key={video.id}>
         <a class="rcard-thumb" href={href} tabindex={-1} aria-hidden="true">
           <ThumbImage video={video} shown="row" />
           <DurationBadge seconds={video.durationSec} />
@@ -218,8 +218,10 @@ export function WatchPage(handle: Handle<WatchPageProps>) {
     return (
       <AppShell current={null} title={video.title} person={person} layout="watch">
         <div class={theater ? 'watch is-theater' : 'watch'}>
-          <div class="watch-player">
-            <Player key={video.id} {...player.props} theater={theater} />
+          {/* Links patch this page in place. `key` never reaches the HTML, so without data-rmx-key
+              the browser controls inside would keep the previous Video's state. */}
+          <div class="watch-player" data-rmx-key={`player-${video.id}`}>
+            <Player {...player.props} theater={theater} />
             {player.playable && !player.assignedFirst ? (
               <noscript>
                 <p class="watch-noscript">
@@ -230,7 +232,7 @@ export function WatchPage(handle: Handle<WatchPageProps>) {
             ) : null}
           </div>
 
-          <section class="watch-info" aria-labelledby="watch-title">
+          <section class="watch-info" data-rmx-key={`info-${video.id}`} aria-labelledby="watch-title">
             <h1 class="watch-title" id="watch-title">
               {video.title}
             </h1>

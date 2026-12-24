@@ -5,7 +5,7 @@ import * as path from 'node:path'
 
 import { db } from '../db.ts'
 import { getPerson as getHouseholdPerson, isParent, listPeople } from './household.ts'
-import { canPost, isFrozenHome, namedAudience, type Channel } from './library.ts'
+import { canPost, formatAdded, getChannel, isFrozenHome, namedAudience, type Channel } from './library.ts'
 import { mediaDir } from './media.ts'
 import { channelPostAudience, channels, people, posts as postRows } from './tables.ts'
 
@@ -52,6 +52,9 @@ export const postLimits = {
 
 /** How many Posts the Posts tab shows before "Show older posts". */
 export const POSTS_PAGE = 20
+
+/** How many Posts the row on Home carries. Fewer than a Posts tab's first page, so each one is there to land on. */
+export const HOME_POSTS = 8
 
 const postsRoot = path.join(mediaDir, '.lantube', 'posts')
 
@@ -105,6 +108,29 @@ export function canDeletePost(post: Post, channel: Channel, personId: string | u
 /** Newest first. */
 export function channelPosts(channelId: string): Post[] {
   return allPosts.filter((post) => post.channelId === channelId).sort((a, b) => b.createdAt - a.createdAt)
+}
+
+/** The house's newest Posts across every channel whose Posts this viewer may see, newest first. */
+export function latestPosts(viewerId: string | undefined | null, limit = HOME_POSTS): Post[] {
+  let visible = new Map<string, boolean>()
+  let canSee = (channelId: string) => {
+    let known = visible.get(channelId)
+    if (known === undefined) {
+      let channel = getChannel(channelId)
+      known = channel != null && canSeePosts(channel, viewerId)
+      visible.set(channelId, known)
+    }
+    return known
+  }
+  return allPosts
+    .filter((post) => canSee(post.channelId))
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, limit)
+}
+
+/** "3 days ago", in the same words as Videos. */
+export function formatPosted(post: Post): string {
+  return formatAdded(Math.max(0, (Date.now() - post.createdAt) / 86_400_000))
 }
 
 export function getPost(id: string): Post | undefined {
