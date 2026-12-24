@@ -32,7 +32,7 @@ import { captionsFileFor } from '../data/captions.ts'
 import { mediaFileFor, mimeTypeFor } from '../data/media.ts'
 import { posterToServe } from '../data/posters.ts'
 import { renditionFileFor } from '../data/renditions.ts'
-import { canDeletePost, canSeePosts, channelPosts, deletePost, getPost, picturePathFor, POSTS_PAGE } from '../data/posts.ts'
+import { canDeletePost, canSeePosts, channelPosts, deletePost, getPost, latestPosts, picturePathFor, POSTS_PAGE } from '../data/posts.ts'
 
 import { findOrCreateTags, parseTagNames, tagsInUse } from '../data/tags.ts'
 import { deleteCustomChannel, deleteFrozenHomeChannel, deleteUploadedVideo, getStaged, replaceVideoCaptions, stagedUploadErrorResponse, stageUpload, uploadLimits } from '../data/uploads.ts'
@@ -120,6 +120,7 @@ export default createController(routes, {
           query={query}
           tag={tag || undefined}
           videos={videos}
+          posts={filtering ? [] : latestPosts(person?.id)}
           earlierShown={parseCount(params.get('earlier'), 0)}
           results={videos.length > 0 && filtering ? searchVideos(query, tag || undefined, person?.id, videos) : undefined}
           person={person}

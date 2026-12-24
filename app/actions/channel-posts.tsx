@@ -1,12 +1,13 @@
 import type { Handle } from 'remix/component'
 
 import { listPeople, type Person } from '../data/household.ts'
-import { formatAdded, getChannel, posterChannel, type Channel } from '../data/library.ts'
+import { getChannel, posterChannel, type Channel } from '../data/library.ts'
 import {
   audienceNames,
   canDeletePost,
   canSetPostVisibility,
   canWritePost,
+  formatPosted,
   postLimits,
   POSTS_PAGE,
   postSettings,
@@ -247,7 +248,7 @@ function PostEntry(handle: Handle<{ channel: Channel; post: Post; person: Person
     let author = posterChannel(post.authorId)
     let authorName = author?.name ?? 'Someone who left'
     let created = new Date(post.createdAt)
-    let relative = formatAdded(Math.max(0, (Date.now() - post.createdAt) / 86_400_000))
+    let relative = formatPosted(post)
     let titleId = `post-${post.id}-by`
     let authorHref = author && getChannel(author.id) ? routes.channel.href({ channelId: author.id }) : undefined
     return (

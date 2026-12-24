@@ -4,7 +4,8 @@ import * as path from 'node:path'
 import * as assert from 'remix/assert'
 import { afterEach, describe, it } from 'remix/test'
 
-import { listPeople, removePerson, resetHousehold, updatePersonRoles, useEmptyHouse } from '../../data/household.ts'
+import { insertUploadedVideo } from '../../data/catalogue.ts'
+import { createPerson, listPeople, removePerson, resetHousehold, updatePersonRoles, useEmptyHouse } from '../../data/household.ts'
 import { resetChannels } from '../../data/library.ts'
 import { mediaDir } from '../../data/media.ts'
 import { loadCataloguePosts, resetPosts } from '../../data/posts.ts'
@@ -246,5 +247,88 @@ describe('channel posts', () => {
     assert.equal(fs.existsSync(pictureDir), true)
     assert.equal((await send(routes.channelDelete.href({ channelId: 'alex' }), [['confirm', '1']], samCookie)).status, 303)
     assert.equal(fs.existsSync(pictureDir), false)
+  })
+})
+
+describe('latest posts on Home', () => {
+  /** The sample people and channels, with real Videos so Home isn't the empty library. */
+  async function houseWithVideos(count: number) {
+    await useEmptyHouse()
+    resetHousehold()
+    resetChannels()
+    let person = await createPerson('Sam', 'lantern')
+    assert.ok(!('error' in person))
+    for (let i = 0; i < count; i++) {
+      let slug = `home-clip-${i}`
+      let inserted = await insertUploadedVideo({
+        slug,
+        title: `Home clip ${i}`,
+        channelSlug: person.slug,
+        ownerId: person.id,
+        durationSec: 12,
+        filePath: `uploads/${person.slug}/${slug}.mp4`,
+        posterPath: null,
+        visibility: 'house',
+      })
+      assert.ok(inserted)
+    }
+  }
+
+  /** Post ids linked from Home, in page order. */
+  async function postsOnHome(cookie?: string) {
+    let { html } = await get(routes.home.href(), cookie)
+    return [...html.matchAll(/href="\/channel\/[^"/]+\/posts#post-([^"]+)"/g)].map((match) => match[1])
+  }
+
+  it('mixes channels newest first and leaves out Private posts the viewer can’t see', async () => {
+    await houseWithVideos(1)
+    let mia = await signIn('mia')
+    let leo = await signIn('leo')
+    let now = Date.now
+    let clock = now()
+    let secret: string
+    let open: string
+    let own: string
+    try {
+      Date.now = () => clock
+      open = await write('mia', mia, [['body', 'Open to all']])
+      clock += 1000
+      secret = await write('twice', mia, [['body', 'Secret setlist']])
+      clock += 1000
+      own = await write('leo', leo, [['body', 'From Leo']])
+    } finally {
+      Date.now = now
+    }
+    let saved = await send(
+      routes.channelEdit.action.href({ channelId: 'twice' }),
+      [['name', 'Twice'], ['description', ''], ['managers', 'priya'], ['postsVisibility', 'private'], ['postsAudience', 'ruth']],
+      mia,
+    )
+    assert.equal(saved.status, 303)
+
+    assert.deepEqual(await postsOnHome(), [own, open])
+    assert.deepEqual(await postsOnHome(leo), [own, open])
+    assert.doesNotMatch((await get(routes.home.href(), leo)).html, /Secret setlist/)
+    assert.deepEqual(await postsOnHome(await signIn('ruth')), [own, secret, open], 'Audience')
+    assert.deepEqual(await postsOnHome(await signIn('priya')), [own, secret, open], 'Manager')
+  })
+
+  it('sits between the video rows, links to a post that is on the page, and stays out of search', async () => {
+    await houseWithVideos(8)
+    let empty = await get(routes.home.href())
+    assert.doesNotMatch(empty.html, /Latest posts/)
+
+    let postId = await write('leo', await signIn('leo'), [['body', 'Treehouse is done']])
+    let { html } = await get(routes.home.href())
+    let [before, after] = html.split('id="latest-posts"')
+    let videos = (part: string) => part.match(/class="vcard"/g)?.length ?? 0
+    assert.equal(videos(before), 4)
+    assert.equal(videos(after), 4)
+
+    let href = html.match(/href="([^"]+)#post-/)?.[1]
+    assert.ok(href)
+    assert.match((await get(href)).html, new RegExp(`id="post-${postId}"`))
+
+    assert.doesNotMatch((await get(`${routes.home.href()}?q=clip`)).html, /Treehouse is done/)
   })
 })

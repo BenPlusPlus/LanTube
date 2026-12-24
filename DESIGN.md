@@ -507,7 +507,7 @@ The topic chip row is sticky directly under the top bar, scrolls sideways with h
 
 Home shelves, in order:
 1. **Continue watching**: one row that scrolls sideways with scroll-snap; on narrow containers each card is 84% wide and bleeds to the screen edge so the next card peeks.
-2. **Latest in the house**: a wrapping grid.
+2. **Latest in the house**: a wrapping grid. When the viewer can see any Posts, one full-width **Latest posts** row sits between its video rows: after the first row at 3 columns and up, and after four videos at 1 or 2 columns. With four or fewer videos, it follows them. It holds the house's newest 8 Posts the viewer may see and scrolls sideways like Continue watching. Tag and search results don't show it.
 3. **Channels in this house**: a sideways-scrolling strip of channel cards (min 150px; 136px on narrow containers), with an "All channels" link.
 4. **Earlier**: rendered only when the overflow fills at least one row (four or more videos); otherwise those videos stay in Latest. The first Home paint leaves this shelf empty except for “Show earlier videos”; scrolling to it (or following that link) loads about two rows at a time, up to 48 videos. Older videos stay on channels and in search.
 
@@ -577,6 +577,8 @@ Confident pills; a single primary per view.
 - **On a channel page** the card drops its avatar (the header already says whose channel it is). The byline names the person who posted it only on a custom channel; the time line leads with plays ("12 plays · 3 days ago").
 - **Private:** a video posted as "Only me" ends its time line with an Ash 14px lock and "Private" (`.pvis.vcard-private`), the same fact-not-warning treatment as private playlists. Only its uploader ever sees the card.
 - **No poster:** an uploaded video without a poster is a plain Graphite Raised tile, no placeholder glyph; with an unknown length it has no duration badge.
+
+**Post card** (`.pocard`, Home only): Graphite Surface, 12px radius, 16px padding, hover to Graphite Raised. A 36px channel avatar beside the channel name (0.875rem/600) and an Ash 0.8125rem line with the time, led by the author's name on a custom channel. The body follows, clamped to three lines, then Ash facts when they apply: a 14px image icon with "2 pictures", and the lock with "Private". Pictures aren't drawn here because Posts keep only full-size files. The whole card is one link to that Post on the channel's Posts tab.
 
 **Channel card:** Graphite Surface, 12px radius, centred 88px initial avatar (72px on narrow containers), name, Ash "n videos" (plus "· folder"), and a House Blue Soft "n new" when relevant. Hover to Graphite Raised.
 

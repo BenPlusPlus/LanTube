@@ -3,12 +3,13 @@ import type { Handle } from 'remix/component'
 import type { Person } from '../data/household.ts'
 import type { Video } from '../data/library.ts'
 import { getChannels } from '../data/library.ts'
+import type { Post } from '../data/posts.ts'
 import { getTag, shuffleTags, tagsInUse } from '../data/tags.ts'
 import { splitHomeLibrary } from '../data/video-feed.ts'
 import { routes } from '../routes.ts'
 import { VideoFeedMore } from './public/video-feed-more.tsx'
 import { AppShell } from '../ui/shell.tsx'
-import { ChannelCard, VideoCard } from '../ui/cards.tsx'
+import { ChannelCard, PostCard, VideoCard } from '../ui/cards.tsx'
 import { FeedBatch, homeEarlierHrefs } from '../ui/feed-batch.tsx'
 import { Icon } from '../ui/public/icons.tsx'
 
@@ -18,6 +19,8 @@ export interface HomePageProps {
   results?: Video[]
   person?: Person | null
   videos: Video[]
+  /** The newest Posts this viewer may see. */
+  posts: Post[]
   earlierShown: number
 }
 
@@ -71,6 +74,47 @@ function Shelf(handle: Handle<{ id: string; title: string; note?: string; videos
           {list.map((video, index) => (
             <VideoCard video={video} viewerId={viewerId} showRemaining={showRemaining} eager={eager && index < 4} returnTo={returnTo} />
           ))}
+        </div>
+      </section>
+    )
+  }
+}
+
+/** Videos before the posts row in the markup: a full row at four columns, two at two. The stylesheet picks the grid row. */
+const LATEST_BEFORE_POSTS = 4
+
+/** Latest videos, with the house's newest Posts as one row between the video rows. */
+function LatestShelf(handle: Handle<{ videos: Video[]; posts: Post[]; viewerId?: string; eager?: boolean; returnTo?: string }>) {
+  return () => {
+    let { videos, posts, viewerId, eager, returnTo } = handle.props
+    let card = (video: Video, index: number) => (
+      <VideoCard video={video} viewerId={viewerId} eager={eager && index < 4} returnTo={returnTo} />
+    )
+    let between = videos.length > LATEST_BEFORE_POSTS
+    return (
+      <section class="shelf" aria-labelledby="latest">
+        <header class="shelf-head">
+          <h2 class="shelf-title" id="latest">
+            Latest in the house
+          </h2>
+        </header>
+        <div class="video-grid">
+          {videos.slice(0, LATEST_BEFORE_POSTS).map(card)}
+          {posts.length > 0 ? (
+            <section class={between ? 'shelf-posts is-between' : 'shelf-posts'} aria-labelledby="latest-posts">
+              <h3 class="shelf-posts-title" id="latest-posts">
+                Latest posts
+              </h3>
+              <ul class="video-grid is-single-row">
+                {posts.map((post) => (
+                  <li>
+                    <PostCard post={post} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {videos.slice(LATEST_BEFORE_POSTS).map((video) => card(video, LATEST_BEFORE_POSTS))}
         </div>
       </section>
     )
@@ -166,7 +210,7 @@ function EmptyLibrary(handle: Handle<{ person: Person | null }>) {
 
 export function HomePage(handle: Handle<HomePageProps>) {
   return () => {
-    let { query, tag, results, person = null, videos, earlierShown } = handle.props
+    let { query, tag, results, person = null, videos, posts, earlierShown } = handle.props
     let viewerId = person?.id
 
     if (videos.length === 0) {
@@ -206,7 +250,7 @@ export function HomePage(handle: Handle<HomePageProps>) {
             ) : resume.length > 0 ? (
               <Shelf id="continue" title="Continue watching" videos={resume} viewerId={viewerId} showRemaining eager single returnTo={returnTo} />
             ) : null}
-            <Shelf id="latest" title="Latest in the house" videos={latest} viewerId={viewerId} eager={assigned.length === 0 && resume.length === 0} returnTo={returnTo} />
+            <LatestShelf videos={latest} posts={posts} viewerId={viewerId} eager={assigned.length === 0 && resume.length === 0} returnTo={returnTo} />
             <section class="shelf" aria-labelledby="people">
               <header class="shelf-head">
                 <h2 class="shelf-title" id="people">
