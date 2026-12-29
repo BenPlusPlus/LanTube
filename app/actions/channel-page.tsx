@@ -7,11 +7,10 @@ import { canAdminDeleteChannel, canPost, channelStats, channelVideos, channelsFo
 import { canSeePosts } from '../data/posts.ts'
 import { routes } from '../routes.ts'
 import { Avatar, VideoCard } from '../ui/cards.tsx'
-import { channelFeedHrefs, FeedBatch } from '../ui/feed-batch.tsx'
+import { channelFeedHrefs, FeedMore } from '../ui/feed-batch.tsx'
 import { Icon } from '../ui/public/icons.tsx'
 import { AppShell, type Section } from '../ui/shell.tsx'
 import { ChannelTabs, PostsPanel, type ChannelTab, type PostsPanelProps } from './channel-posts.tsx'
-import { VideoFeedMore } from './public/video-feed-more.tsx'
 
 export interface ChannelPageProps {
   channel: Channel
@@ -255,7 +254,7 @@ export function ChannelPage(handle: Handle<ChannelPageProps>) {
                   <VideoCard video={video} viewerId={person?.id} onChannel showRemaining eager={index < 4} returnTo={sortHref(channel, sort)} />
                 ))}
                 {hasMore ? (
-                  <VideoFeedMore nextHref={hrefs.nextHref} moreHref={hrefs.moreHref} label="Show more videos" />
+                  <FeedMore nextHref={hrefs.nextHref} moreHref={hrefs.moreHref} label="Show more videos" />
                 ) : null}
               </div>
             </section>
@@ -308,11 +307,12 @@ export function ChannelVideosBatch(
   return () => {
     let { videos, nextHref, moreHref, viewerId, returnTo } = handle.props
     return (
-      <FeedBatch nextHref={nextHref} moreHref={moreHref}>
+      <>
         {videos.map((video) => (
           <VideoCard video={video} viewerId={viewerId} onChannel showRemaining returnTo={returnTo} />
         ))}
-      </FeedBatch>
+        {nextHref && moreHref ? <FeedMore nextHref={nextHref} moreHref={moreHref} label="Show more videos" /> : null}
+      </>
     )
   }
 }

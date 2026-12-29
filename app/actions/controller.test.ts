@@ -732,12 +732,16 @@ describe('video feeds', () => {
 
     let batch = await get(`${routes.homeEarlier.href()}?from=0`)
     assert.equal(batch.response.status, 200)
-    assert.match(batch.html, /class="feed-batch"/)
     assert.match(batch.html, new RegExp(earlier[0]!.title))
     assert.match(batch.html, new RegExp(earlier[VIDEO_FEED_PAGE - 1]!.title))
     assert.doesNotMatch(batch.html, new RegExp(earlier[VIDEO_FEED_PAGE]!.title))
     assert.doesNotMatch(batch.html, /Latest in the house/)
-    assert.match(batch.html, /data-next="\/home\/earlier\?from=10"/)
+    assert.match(batch.html, /\/home\/earlier\?from=10/)
+    assert.match(batch.html, /Show earlier videos/)
+
+    let last = await get(`${routes.homeEarlier.href()}?from=${VIDEO_FEED_PAGE}`)
+    assert.match(last.html, new RegExp(earlier[VIDEO_FEED_PAGE]!.title))
+    assert.doesNotMatch(last.html, /Show earlier videos/)
 
     let more = await get(`${routes.home.href()}?earlier=${VIDEO_FEED_PAGE}`)
     assert.match(more.html, new RegExp(earlier[0]!.title))

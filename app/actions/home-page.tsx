@@ -7,10 +7,9 @@ import type { Post } from '../data/posts.ts'
 import { getTag, shuffleTags, tagsInUse } from '../data/tags.ts'
 import { splitHomeLibrary } from '../data/video-feed.ts'
 import { routes } from '../routes.ts'
-import { VideoFeedMore } from './public/video-feed-more.tsx'
 import { AppShell } from '../ui/shell.tsx'
 import { ChannelCard, PostCard, VideoCard } from '../ui/cards.tsx'
-import { FeedBatch, homeEarlierHrefs } from '../ui/feed-batch.tsx'
+import { FeedMore, homeEarlierHrefs } from '../ui/feed-batch.tsx'
 import { Icon } from '../ui/public/icons.tsx'
 
 export interface HomePageProps {
@@ -280,7 +279,7 @@ export function HomePage(handle: Handle<HomePageProps>) {
                     <VideoCard video={video} viewerId={viewerId} returnTo={returnTo} />
                   ))}
                   {earlierHasMore ? (
-                    <VideoFeedMore nextHref={earlierHrefs.nextHref} moreHref={earlierHrefs.moreHref} label="Show earlier videos" />
+                    <FeedMore nextHref={earlierHrefs.nextHref} moreHref={earlierHrefs.moreHref} label="Show earlier videos" />
                   ) : null}
                 </div>
                 {!earlierHasMore && earlierTotal > earlier.length ? (
@@ -301,11 +300,12 @@ export function HomeEarlierBatch(
   return () => {
     let { videos, nextHref, moreHref, viewerId } = handle.props
     return (
-      <FeedBatch nextHref={nextHref} moreHref={moreHref}>
+      <>
         {videos.map((video) => (
           <VideoCard video={video} viewerId={viewerId} returnTo={routes.home.href()} />
         ))}
-      </FeedBatch>
+        {nextHref && moreHref ? <FeedMore nextHref={nextHref} moreHref={moreHref} label="Show earlier videos" /> : null}
+      </>
     )
   }
 }
