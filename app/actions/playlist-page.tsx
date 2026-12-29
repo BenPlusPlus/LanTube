@@ -6,10 +6,9 @@ import { daysSince, formatLength, isOwner, playlistDuration, playlistVideos, typ
 import { routes } from '../routes.ts'
 import { AssignMenu, Avatar, DurationBadge, ThumbImage } from '../ui/cards.tsx'
 import { Icon, type IconName } from '../ui/public/icons.tsx'
-import { FeedBatch, playlistFeedHrefs } from '../ui/feed-batch.tsx'
+import { FeedMore, playlistFeedHrefs } from '../ui/feed-batch.tsx'
 import { ownerOf, PlaylistCover, videoCount, VisibilityLabel, watchInList } from '../ui/playlists.tsx'
 import { AppShell } from '../ui/shell.tsx'
-import { VideoFeedMore } from './public/video-feed-more.tsx'
 
 export interface PlaylistPageProps {
   playlist: Playlist
@@ -145,11 +144,11 @@ export function PlaylistPage(handle: Handle<PlaylistPageProps>) {
                   <Entry playlist={playlist} video={video} index={index} count={videos.length} editable={mine} viewerId={person?.id} shown={visible.length} />
                 ))}
                 {hasMore ? (
-                  <VideoFeedMore
+                  <FeedMore
                     nextHref={hrefs.nextHref}
                     moreHref={hrefs.moreHref}
                     label="Show more videos"
-                    asListItem
+                    list
                   />
                 ) : null}
               </ol>
@@ -189,11 +188,12 @@ export function PlaylistVideosBatch(
   return () => {
     let { playlist, videos, from, count, editable, viewerId, nextHref, moreHref } = handle.props
     return (
-      <FeedBatch nextHref={nextHref} moreHref={moreHref} list>
+      <>
         {videos.map((video, index) => (
           <Entry playlist={playlist} video={video} index={from + index} count={count} editable={editable} viewerId={viewerId} shown={from + videos.length} />
         ))}
-      </FeedBatch>
+        {nextHref && moreHref ? <FeedMore nextHref={nextHref} moreHref={moreHref} label="Show more videos" list /> : null}
+      </>
     )
   }
 }

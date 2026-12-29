@@ -1,23 +1,24 @@
-import type { Handle, RemixNode } from 'remix/component'
+import { Frame } from 'remix/component'
+import type { Handle } from 'remix/component'
 
 import type { ChannelSort } from '../data/library.ts'
 import { VIDEO_FEED_PAGE } from '../data/video-feed.ts'
 import { routes } from '../routes.ts'
 
-export function FeedBatch(
-  handle: Handle<{ nextHref?: string | null; moreHref?: string | null; list?: boolean; children?: RemixNode }>,
-) {
+/**
+ * The rest of a feed: a link to a longer page, swapped for the next videos as it nears the screen.
+ * Each batch ends with its own, until there are no more. Without JavaScript, or if a batch
+ * won't load, it stays a plain link.
+ */
+export function FeedMore(handle: Handle<{ nextHref: string; moreHref: string; label: string; list?: boolean }>) {
   return () => {
-    let { nextHref, moreHref, list, children } = handle.props
-    return list ? (
-      <ol class="feed-batch" data-next={nextHref ?? ''} data-more={moreHref ?? ''}>
-        {children}
-      </ol>
-    ) : (
-      <div class="feed-batch" data-next={nextHref ?? ''} data-more={moreHref ?? ''}>
-        {children}
-      </div>
+    let { nextHref, moreHref, label, list } = handle.props
+    let link = (
+      <a class="btn btn-secondary feed-more" href={moreHref}>
+        {label}
+      </a>
     )
+    return <Frame src={nextHref} loading="lazy" fallback={list ? <li class="feed-more-item">{link}</li> : link} />
   }
 }
 
