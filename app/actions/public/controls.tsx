@@ -45,6 +45,8 @@ export const LimitSelect = clientEntry(import.meta.url, function LimitSelect(han
           id={id}
           class="field field-select controls-select"
           name="minutes"
+          // Without this, Back shows the choice the browser remembers instead of the limit that's saved.
+          autocomplete="off"
           aria-invalid={errorId ? 'true' : undefined}
           aria-describedby={errorId}
           mix={[
