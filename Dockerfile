@@ -1,16 +1,16 @@
 FROM node:26-bookworm-slim
 
-# Node 25+ no longer bundles Corepack, so pnpm comes from npm at the version package.json pins.
 # ffmpeg makes the lighter Renditions that slow Wi-Fi plays (app/data/renditions.ts).
-RUN npm install -g pnpm@12.16.1 \
-  && apt-get update \
+RUN apt-get update \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tzdata ffmpeg \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --prod
+# Node 25+ no longer bundles Corepack, so pnpm comes from npm at the version package.json pins.
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')" \
+  && pnpm install --frozen-lockfile --prod
 
 COPY remix.json tsconfig.json server.ts ./
 COPY app ./app
