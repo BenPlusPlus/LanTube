@@ -1,5 +1,4 @@
-import * as http from 'node:http'
-import { createRequestListener } from 'remix/node-fetch-server'
+import { serve } from 'remix/node-fetch-server'
 
 import { listenHost } from './app/config.ts'
 import { db } from './app/db.ts'
@@ -32,37 +31,39 @@ if (process.env.NODE_ENV === 'test') {
   if (tomas) tomas.isAdmin = true
 }
 
-const server = http.createServer(createRequestListener(router.fetch, { trustProxy: isHmr }))
+const server = await serve({ port, hostname: host, trustProxy: isHmr, fetch: router.fetch })
 
-function onListening() {
-  if (isHmr) {
-    import('remix/node-hmr/runtime').then((nodeHmr) => nodeHmr.emitServerReady())
-  }
-
-  let shownHost = host ?? 'localhost'
-  console.log(`Server listening on http://${shownHost}:${hmrProxyPort ?? port}`)
+if (isHmr) {
+  let nodeHmr = await import('remix/node-hmr/runtime')
+  nodeHmr.emitServerReady()
 }
 
-if (host) {
-  server.listen(port, host, onListening)
-} else {
-  server.listen(port, onListening)
-}
+console.log(`Server listening on http://${host ?? 'localhost'}:${hmrProxyPort ?? server.port}`)
+
+/** Under the 10 seconds Docker waits before it kills the container. */
+const DRAIN_MS = 7_000
 
 let shuttingDown = false
 
-function shutdown() {
+/** Saves and uploads under way get a moment to finish; a second signal, or development, doesn't wait. */
+async function shutdown() {
   if (shuttingDown) {
+    await server.stop(true)
     return
   }
 
   shuttingDown = true
   stopRenditions()
-  server.close(() => {
-    db.close().finally(() => process.exit(0))
-  })
-  server.closeAllConnections()
+  if (process.env.NODE_ENV === 'production') {
+    let timeout = setTimeout(() => void server.stop(true), DRAIN_MS)
+    await server.stop()
+    clearTimeout(timeout)
+  } else {
+    await server.stop(true)
+  }
+  await db.close().catch(() => {})
+  process.exit(0)
 }
 
-process.on('SIGINT', shutdown)
-process.on('SIGTERM', shutdown)
+process.on('SIGINT', () => void shutdown())
+process.on('SIGTERM', () => void shutdown())
